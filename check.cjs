@@ -1,0 +1,9 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const elements=new Map();function el(key){if(!elements.has(key))elements.set(key,{innerHTML:'',textContent:'',style:{},classList:{toggle(){}},setAttribute(){}});return elements.get(key)}
+let click;const context={document:{querySelector:el,querySelectorAll:()=>[],addEventListener:(name,fn)=>{click=fn}},Date,Blob,URL,setTimeout,console};vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8'),context);
+function press(data){click({target:{closest:()=>({dataset:data})}})}function expect(value){assert.equal(vm.runInContext('state',context),value)}
+for(const scenario of ['glare','crop','network']){press({case:scenario});expect('intro');press({action:'start'});expect('capture');press({action:'fail'});expect('error');assert.ok(el('#screen').innerHTML.includes('같은 오류'));press({action:'recover'});expect('success')}
+press({case:'permission'});press({action:'start'});expect('error');press({action:'recover'});expect('settings');press({action:'denied'});expect('error');press({action:'recover'});press({action:'allowed'});expect('success');
+press({case:'glare'});press({action:'start'});press({action:'fail'});press({action:'fail'});assert.ok(el('#screen').innerHTML.includes('계속 어렵다면'));press({action:'help'});expect('help');press({action:'support'});expect('support');press({action:'reset'});expect('intro');
+press({action:'start'});press({action:'fail'});press({mode:'before'});assert.ok(el('#screen').innerHTML.includes('인증에 실패했어요'));press({mode:'after'});assert.ok(el('#screen').innerHTML.includes('빛 반사'));
+for(const path of ['style.css','app.js'])assert.ok(fs.existsSync(__dirname+'/'+path));assert.ok(!/getUserMedia|fetch\(/.test(fs.readFileSync(__dirname+'/app.js','utf8')));console.log('PASS: four scenarios, permission denial/recovery, repeated failure/help, reset, comparison and local-only implementation.');
